@@ -140,8 +140,9 @@ class NotificationServices {
           } else {
             if (Platform.isAndroid) {
               initLocalNotifications(context, message);
-
-              showNotification(message, count + 1);
+              final badgeNow =
+                  (await SharedPreferences.getInstance()).getInt('count') ?? 1;
+              showNotification(message, badgeNow);
             }
 
             if (Platform.isIOS) {
