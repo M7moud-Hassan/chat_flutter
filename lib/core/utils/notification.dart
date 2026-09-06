@@ -17,19 +17,36 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// ===============================
 /// 🔴 BACKGROUND HANDLER (IMPORTANT)
 /// ===============================
+/// بيحط رقم البادج على أيقونة التطبيق من الرقم اللي السيرفر بعته في الإشعار
+/// (عدد الرسائل غير المقروءة). لو الرقم مش موجود لأي سبب، بيرجع للسلوك القديم
+/// (يزوّد عدّاد محلي) كحل احتياطي. مهم إننا نستخدم رقم السيرفر عشان البادج
+/// يتصفّر لما المستخدم يقرأ، بدل ما يزيد للأبد.
+Future<void> applyBadgeFromMessage(RemoteMessage message) async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    int badge;
+    final payloadStr = message.data['payload'];
+    final parsed = payloadStr != null ? jsonDecode(payloadStr) : null;
+    final b = parsed is Map ? parsed['badge'] : null;
+    if (b is int) {
+      badge = b;
+    } else if (b is String && int.tryParse(b) != null) {
+      badge = int.parse(b);
+    } else {
+      badge = (prefs.getInt('count') ?? 0) + 1;
+    }
+    if (badge < 0) badge = 0;
+    await prefs.setInt('count', badge);
+    await AppBadgePlus.updateBadge(badge);
+  } catch (_) {
+    // ignore badge errors
+  }
+}
+
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  try {
-    final prefs = await SharedPreferences.getInstance();
-    final count = prefs.getInt('count') ?? 0;
-
-    await prefs.setInt('count', count + 1);
-    await AppBadgePlus.updateBadge(count + 1);
-  } catch (e) {
-    // ignore background errors
-  }
+  await applyBadgeFromMessage(message);
 }
 
 class NotificationServices {
@@ -110,12 +127,7 @@ class NotificationServices {
 
       /// ---- DATA HANDLING (SAFE)
       try {
-        final prefs = await SharedPreferences.getInstance();
-
-        ///
-        final count = prefs.getInt('count') ?? 0;
-        await prefs.setInt('count', count + 1);
-        await AppBadgePlus.updateBadge(count + 1);
+        await applyBadgeFromMessage(message);
         final payloadString = message.data['payload'];
         AppUtils.log('Payload: $payloadString');
         final payload = jsonDecode(payloadString);
