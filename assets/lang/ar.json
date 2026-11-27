@@ -39,12 +39,11 @@
   "execution_cases_individuals_companies": "قضايا التنفيذ افراد وشركات",
   "enforcement_of_judgments_individuals_companies": "تنفيذ الأحكام - افراد وشركات",
   "Document": "مستند",
- 
   "consultations": "استشارتك",
   "des_consultations": "اكتب استشارتك هنا",
-  "detail":"التفاصيل",
-  "Invalid username or password":"كلمة المرور او اسم المستخدم غير صحيح اذا كنت غير مسجل حاول التسجيل",
-  "Username already exists":"اسم المستخدم مستخدم بالفعل",
+  "detail": "التفاصيل",
+  "Invalid username or password": "كلمة المرور او اسم المستخدم غير صحيح اذا كنت غير مسجل حاول التسجيل",
+  "Username already exists": "اسم المستخدم مستخدم بالفعل",
   "Authentication": "المصادقة",
   "Login": "تسجيل الدخول",
   "Register": "تسجيل حساب",
@@ -67,7 +66,9 @@
   "Please confirm your password": "يرجى تأكيد كلمة المرور",
   "Passwords do not match": "كلمات المرور غير متطابقة",
   "Already have an account?": "لديك حساب بالفعل؟",
-  "logout":"تسجيل الخروج",
-  "By signing up, you agree to our Terms of Service and Privacy Policy": "بالتسجيل، فإنك توافق على شروط الخدمة وسياسة الخصوصية الخاصة بنا"
-
+  "logout": "تسجيل الخروج",
+  "By signing up, you agree to our Terms of Service and Privacy Policy": "بالتسجيل، فإنك توافق على شروط الخدمة وسياسة الخصوصية الخاصة بنا",
+  "issue_poa": "اصدار توكيل",
+  "issue_poa_desc": "اصدار توكيل إلكتروني عبر وزارة العدل",
+  "cannot_open_link": "لا يمكن فتح الرابط"
 }

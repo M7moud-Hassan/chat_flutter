@@ -17,6 +17,10 @@ import 'package:pdfx/pdfx.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+/// قسم "اصدار توكيل" — مش غرفة محادثة، بيفتح بوابة وزارة العدل الكويتية.
+const int kPoaCategoryId = 10;
+const String kPoaUrl = 'https://poa.moj.gov.kw/login';
+
 class Category {
   final int id;
   final String title;
@@ -224,6 +228,12 @@ class _CategoresPageState extends State<CategoresPage> {
           icon: Icons.assignment,
         ),
         Category(
+          id: 10,
+          title: "issue_poa".tr(),
+          subtitle: "issue_poa_desc".tr(),
+          icon: Icons.assignment_ind,
+        ),
+        Category(
           id: 9,
           title: "contact_us".tr(),
           subtitle: "",
@@ -365,7 +375,11 @@ class _CategoresPageState extends State<CategoresPage> {
                   return InkWell(
                     borderRadius: BorderRadius.circular(20),
                     onTap: () {
-                      if (category.id != 9) {
+                      if (category.id == 9) {
+                        _contactUs();
+                      } else if (category.id == kPoaCategoryId) {
+                        _openPowerOfAttorney();
+                      } else {
                         AppUtils.activeRoom = category.id;
                         Navigator.push(
                           context,
@@ -373,8 +387,6 @@ class _CategoresPageState extends State<CategoresPage> {
                             builder: (_) => HomePage(idCategory: category.id),
                           ),
                         );
-                      } else {
-                        _contactUs();
                       }
                     },
                     child: Container(
@@ -462,6 +474,23 @@ class _CategoresPageState extends State<CategoresPage> {
         },
       ),
     );
+  }
+
+  // 📝 اصدار توكيل — يفتح بوابة وزارة العدل في المتصفح الخارجي
+  Future<void> _openPowerOfAttorney() async {
+    final uri = Uri.parse(kPoaUrl);
+    try {
+      final launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched) throw 'launch returned false';
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('cannot_open_link'.tr())),
+      );
+    }
   }
 
   // 🌍 Language Dialog

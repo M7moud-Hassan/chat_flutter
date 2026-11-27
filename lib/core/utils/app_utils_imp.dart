@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:ui';
 
@@ -21,6 +22,14 @@ class AppUtilsImp extends AppUtils {
   final SharedPreferences prefs;
   final NotificationServices notificationServices;
 
+  /// اشتراك واحد بس في onTokenRefresh.
+  StreamSubscription<String>? _tokenRefreshSub;
+
+  /// عشان ما نسجّلش listeners للإشعارات أكتر من مرة — `build()` بتتنادى
+  /// أكتر من مرة (تغيير theme/locale) وكان بيتسجّل onMessage listener جديد
+  /// كل مرة فالإشعار كان بيتعالج مكرر.
+  bool _notificationsReady = false;
+
   AppUtilsImp(
       {required this.dio,
       // required this.checkinternet,
@@ -41,22 +50,35 @@ class AppUtilsImp extends AppUtils {
     // });
   }
 
+  /// يبعت FCM token للسيرفر. بيتنادى عند كل فتح للتطبيق مش عند اللوجين بس،
+  /// عشان لو السيرفر مسح التوكن (أو اتغيّر) يرجع يتسجّل تاني من غير ما
+  /// المستخدم يعمل logout/login.
   @override
   Future<void> updateToken() async {
-    // final user = getUser();
-    if (AppUtils.user != null) {
-      final userUpdateUser = sl<UpdateInfoUserCase>();
-      fcmToken().then((token) async {
-        userUpdateUser(UpdateFcm(
-            fcmToken: token ?? AppUtils.user!.deviceId,
-            deviceId: AppUtils.user!.deviceId));
-      });
+    if (AppUtils.user == null) return;
+    final userUpdateUser = sl<UpdateInfoUserCase>();
 
-      FirebaseMessaging.instance.onTokenRefresh.listen((value) async {
-        userUpdateUser(
-            UpdateFcm(fcmToken: value, deviceId: await AppUtils.getDeviceId()));
-      });
+    // listener واحد بس طول عمر التطبيق — قبل كده كان بيتسجّل listener جديد
+    // كل مرة الدالة دي تتنادى فيها فالتحديث كان بيتبعت مكرر.
+    _tokenRefreshSub ??=
+        FirebaseMessaging.instance.onTokenRefresh.listen((value) async {
+      if (AppUtils.user == null || value.isEmpty) return;
+      await userUpdateUser(
+        UpdateFcm(fcmToken: value, deviceId: await AppUtils.getDeviceId()),
+      );
+    });
+
+    final token = await fcmToken();
+    if (token == null || token.isEmpty) {
+      // مفيش توكين صالح — منبعتش حاجة. قبل كده كان بيتبعت deviceId أو نص
+      // رسالة الخطأ كـ fcm_token، وده كان بيخلي السيرفر يفشل في إرسال الإشعار.
+      AppUtils.log('⚠️ skip updating FCM token: not available');
+      return;
     }
+
+    await userUpdateUser(
+      UpdateFcm(fcmToken: token, deviceId: AppUtils.user!.deviceId),
+    );
   }
 
   @override
@@ -92,8 +114,15 @@ class AppUtilsImp extends AppUtils {
 
   @override
   void setUpNotifications(BuildContext context, WidgetRef ref) {
+    if (_notificationsReady) return;
+    _notificationsReady = true;
     notificationServices.requestNotificationPermisions();
+    notificationServices.initLocalNotifications();
+    // لازم قبل ما أي رسالة توصل، مش بعدها.
+    notificationServices.forgroundMessage();
     notificationServices.firebaseInit(context, ref);
     notificationServices.setupInteractMessage(context);
+    // نحدّث التوكين عند كل تشغيل، مش عند اللوجين بس.
+    updateToken();
   }
 }

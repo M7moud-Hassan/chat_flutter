@@ -348,7 +348,6 @@ import 'package:chat_app/core/utils/app_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_emoji/flutter_emoji.dart';
 import 'package:flutter/services.dart';
-import 'package:get/get_connect/http/src/utils/utils.dart'; // For Clipboard
 
 class MessageCard extends StatefulWidget {
   const MessageCard({
@@ -468,11 +467,20 @@ class _MessageCardState extends State<MessageCard>
     final size = MediaQuery.of(context).size;
     final hasAttachment = widget.message.attachment != null;
     final attachmentType = widget.message.attachment?.type;
-    final isSentMessageCard = AppUtils.user!.isAdmin
-        ? widget.message.user!.isAdmin
-            ? true
-            : widget.currentUserId == widget.message.user?.id.toString()
-        : F;
+    // مين صاحب الرسالة؟ لو أنا، تتعرض على اليمين.
+    final isOwnMessage =
+        widget.currentUserId == widget.message.user?.id.toString();
+    final isMessageFromStaff = widget.message.user?.isAdmin ?? false;
+
+    // بالنسبة للأدمن/المحامي: كل رسائل فريق العمل (بما فيها رسالة الترحيب
+    // الآلية) بتتحسب ردود منّنا فتتعرض على اليمين.
+    //
+    // ⚠️ الفرع التاني كان مكتوب `: F` — و `F` دي ثابت `false` جاي بالغلط من
+    // import داخلي لمكتبة get. يعني المستخدم العادي مكانش بيشوف رسائله هو
+    // على اليمين خالص، كله كان بيتعرض على الشمال.
+    final isSentMessageCard = (AppUtils.user?.isAdmin ?? false)
+        ? (isMessageFromStaff || isOwnMessage)
+        : isOwnMessage;
     final messageHasText = widget.message.content.isNotEmpty;
 
     final showTimeStamp = !hasAttachment ||

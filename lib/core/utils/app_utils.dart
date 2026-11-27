@@ -1,8 +1,6 @@
 import 'dart:io';
 
 import 'package:chat_app/chat/data/models/user.model.dart';
-import 'package:chat_app/chat/domain/entities/update_fcm.dart';
-import 'package:chat_app/chat/domain/usercases/update_info_user_case.dart';
 import 'package:chat_app/core/utils/snack_bar_type_enum.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
@@ -92,9 +90,14 @@ abstract class AppUtils {
     logger.log(levelLog, log);
   }
 
+  /// يرجّع FCM registration token الصحيح، أو `null` لو مش متاح.
+  ///
+  /// ⚠️ مهم: لازم يرجّع `null` مش نص خطأ. الإصدار القديم كان بيرجّع
+  /// '🔴 Notification permission denied' أو '❌ FCM ERROR: ...' والنص ده كان
+  /// بيتبعت للسيرفر ويتخزن في `fcm_token`، وبعدين FCM يرفضه (InvalidArgument)
+  /// والسيرفر يمسح التوكن → الإشعارات تبطل خالص للمستخدم ده.
   Future<String?> fcmToken() async {
     try {
-      // await Future.delayed(const Duration(seconds: 10));
       FirebaseMessaging messaging = FirebaseMessaging.instance;
 
       NotificationSettings settings = await messaging.requestPermission(
@@ -104,29 +107,35 @@ abstract class AppUtils {
       );
 
       if (settings.authorizationStatus == AuthorizationStatus.denied) {
-        print('🔴 Notification permission denied');
-        return '🔴 Notification permission denied';
+        log('🔴 Notification permission denied');
+        return null;
       }
 
-      String? apnsToken;
-      for (int i = 0; i < 10; i++) {
-        apnsToken = await messaging.getAPNSToken();
-        if (apnsToken != null) break;
-        await Future.delayed(const Duration(seconds: 1));
+      // على iOS لازم APNS token يبقى جاهز الأول، غير كده getToken() بيرمي
+      // exception وبنفضل من غير توكين.
+      if (Platform.isIOS) {
+        String? apnsToken;
+        for (int i = 0; i < 10; i++) {
+          apnsToken = await messaging.getAPNSToken();
+          if (apnsToken != null) break;
+          await Future.delayed(const Duration(seconds: 1));
+        }
+        if (apnsToken == null) {
+          log('🔴 APNS token not ready — skipping FCM token this round');
+          return null;
+        }
       }
 
-      String? token = await messaging.getToken();
-      messaging.onTokenRefresh.listen((newToken) {
-        final userUpdateUser = sl<UpdateInfoUserCase>();
-
-        userUpdateUser(
-            UpdateFcm(fcmToken: newToken, deviceId: AppUtils.user!.deviceId));
-      });
-      print('✅ FCM Token: $token');
+      final String? token = await messaging.getToken();
+      if (token == null || token.isEmpty) {
+        log('🔴 Empty FCM token');
+        return null;
+      }
+      log('✅ FCM Token: $token');
       return token;
     } catch (e) {
-      print('❌ FCM ERROR: $e');
-      return '❌ FCM ERROR: $e';
+      log('❌ FCM ERROR: $e');
+      return null;
     }
   }
 
