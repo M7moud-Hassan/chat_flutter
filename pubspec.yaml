@@ -2,7 +2,7 @@ name: chat_app
 description: "A new Flutter project."
 publish_to: 'none'
 
-version: 1.0.20+20
+version: 1.0.21+21
 
 environment:
   sdk: ^3.5.4
@@ -87,6 +87,7 @@ flutter:
     - assets/images/chat_bg.png
     - assets/images/logo.png
     - assets/images/avatar.png
+    - assets/images/copyright_certificate.png
     - assets/lang/
     - assets/terms.pdf
 

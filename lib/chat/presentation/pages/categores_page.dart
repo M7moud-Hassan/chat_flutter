@@ -163,6 +163,40 @@ class _CategoresPageState extends State<CategoresPage> {
     );
   }
 
+  void _showCopyrightCertificate() {
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (context) => Dialog.fullscreen(
+        child: Column(
+          children: [
+            AppBar(
+              title: Text('copyright_certificate'.tr()),
+              leading: IconButton(
+                icon: const Icon(Icons.close),
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ),
+            Expanded(
+              child: Container(
+                color: Colors.black,
+                width: double.infinity,
+                child: InteractiveViewer(
+                  minScale: 1,
+                  maxScale: 5,
+                  child: Image.asset(
+                    'assets/images/copyright_certificate.png',
+                    fit: BoxFit.contain,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _contactUs() async {
     final Uri emailUri = Uri(
       scheme: 'mailto',
@@ -324,6 +358,9 @@ class _CategoresPageState extends State<CategoresPage> {
                           btnOkOnPress: () {},
                         ).show();
                         break;
+                      case 'copyright':
+                        _showCopyrightCertificate();
+                        break;
                       case 'logout':
                         sl<LogoutUseCase>().call().then((value) {
                           AppUtils.instance.logout();
@@ -349,6 +386,10 @@ class _CategoresPageState extends State<CategoresPage> {
                     PopupMenuItem(
                       value: 'about',
                       child: Text('من نحن'.tr()),
+                    ),
+                    PopupMenuItem(
+                      value: 'copyright',
+                      child: Text('copyright_certificate'.tr()),
                     ),
                     PopupMenuItem(
                       value: 'logout',
